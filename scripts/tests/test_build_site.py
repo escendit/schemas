@@ -76,6 +76,19 @@ class BuildSiteTest(TreeMixin, unittest.TestCase):
         self.build()
         self.assertFalse(stale.exists())
 
+    def test_refuses_to_delete_unrelated_directory(self):
+        self.out.mkdir()
+        keep = self.out / "keep.txt"
+        keep.write_text("user data")
+        with self.assertRaises(build_site.BuildError):
+            self.build()
+        self.assertTrue(keep.is_file())
+
+    def test_builds_into_existing_empty_directory(self):
+        self.out.mkdir()
+        self.build()
+        self.assertTrue((self.out / ".nojekyll").is_file())
+
     def test_invalid_tree_is_not_built(self):
         self.write("sales/order/placed/v1.json")  # hand-written alias
         with self.assertRaises(build_site.BuildError):

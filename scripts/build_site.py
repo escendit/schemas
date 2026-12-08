@@ -22,6 +22,9 @@ import check_ids
 import schemalib
 
 
+MARKER = ".nojekyll"
+
+
 class BuildError(Exception):
     pass
 
@@ -128,6 +131,10 @@ def build(src, out):
 
     files = schemalib.schema_files(src)
     if out.exists():
+        # Only ever wipe an empty directory or a previous build (marked by
+        # .nojekyll), never an arbitrary directory passed by mistake.
+        if not out.is_dir() or (any(out.iterdir()) and not (out / MARKER).is_file()):
+            raise BuildError(f"output {out} exists and is not a previous site build; refusing to delete it")
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
@@ -144,7 +151,7 @@ def build(src, out):
     cat = catalog(files)
     _write_json(out / "index.json", cat)
     (out / "index.html").write_text(render_html(cat), encoding="utf-8")
-    (out / ".nojekyll").write_text("")
+    (out / MARKER).write_text("")
     return cat
 
 
