@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "no_additional_properties_false",
+  "description": "Do not set `additionalProperties` to false: event payloads must stay open so new minor versions can add optional properties without breaking consumers",
+  "not": {
+    "type": "object",
+    "required": [ "additionalProperties" ],
+    "properties": {
+      "additionalProperties": {
+        "const": false
+      }
+    }
+  }
+}

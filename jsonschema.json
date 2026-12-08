@@ -1,0 +1,15 @@
+{
+  "title": "Escendit schemas",
+  "description": "Public event payload schemas served at https://schemas.escendit.com/",
+  "github": "escendit/schemas",
+  "website": "https://schemas.escendit.com/",
+  "path": "./public",
+  "defaultDialect": "https://json-schema.org/draft/2020-12/schema",
+  "lint": {
+    "rules": [
+      "./lint/no_additional_properties_false.json",
+      "./lint/no_unevaluated_properties_false.json",
+      { "path": "./lint/top_level_metadata.json", "topLevel": true }
+    ]
+  }
+}

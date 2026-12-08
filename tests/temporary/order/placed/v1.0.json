@@ -1,0 +1,238 @@
+{
+  "target": "https://schemas.escendit.com/temporary/order/placed/v1.0.json",
+  "tests": [
+    {
+      "description": "Valid: single line item",
+      "valid": true,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 2,
+            "unitPrice": 12.5
+          }
+        ],
+        "total": 25
+      }
+    },
+    {
+      "description": "Valid: multiple line items and a zero price",
+      "valid": true,
+      "data": {
+        "orderId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "customerId": "cus_456",
+        "placedAt": "2026-12-08T10:15:00+01:00",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": 9.99
+          },
+          {
+            "sku": "GIFT-WRAP",
+            "quantity": 1,
+            "unitPrice": 0
+          }
+        ],
+        "total": 9.99
+      }
+    },
+    {
+      "description": "Valid: unknown properties are allowed (forward compatibility)",
+      "valid": true,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": 10,
+            "giftMessage": "Enjoy"
+          }
+        ],
+        "total": 10,
+        "channel": "web"
+      }
+    },
+    {
+      "description": "Invalid: missing orderId",
+      "valid": false,
+      "data": {
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": 10
+          }
+        ],
+        "total": 10
+      }
+    },
+    {
+      "description": "Invalid: quantity must be at least 1",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 0,
+            "unitPrice": 10
+          }
+        ],
+        "total": 0
+      }
+    },
+    {
+      "description": "Invalid: quantity must be an integer",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1.5,
+            "unitPrice": 10
+          }
+        ],
+        "total": 15
+      }
+    },
+    {
+      "description": "Invalid: currency must be an upper-case ISO 4217 code",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "eur",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": 10
+          }
+        ],
+        "total": 10
+      }
+    },
+    {
+      "description": "Invalid: total must be a number, not a string",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": 10
+          }
+        ],
+        "total": "10.00"
+      }
+    },
+    {
+      "description": "Invalid: negative unitPrice",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": -1
+          }
+        ],
+        "total": 0
+      }
+    },
+    {
+      "description": "Invalid: negative total",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": 0
+          }
+        ],
+        "total": -5
+      }
+    },
+    {
+      "description": "Invalid: lineItems must not be empty",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [],
+        "total": 0
+      }
+    },
+    {
+      "description": "Invalid: line item without sku",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "cus_123",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "quantity": 1,
+            "unitPrice": 10
+          }
+        ],
+        "total": 10
+      }
+    },
+    {
+      "description": "Invalid: empty customerId",
+      "valid": false,
+      "data": {
+        "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customerId": "",
+        "placedAt": "2026-12-08T10:15:00Z",
+        "currency": "CHF",
+        "lineItems": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1,
+            "unitPrice": 10
+          }
+        ],
+        "total": 10
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Immutability baseline: the PR target branch, otherwise the commit
+      # before the push. All zeros/empty (first push, manual run) skips it.
+      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install jsonschema CLI (pinned, checksum verified)
+        run: scripts/install-jsonschema.sh
+
+      # Each check runs even if an earlier one failed, so a PR shows every problem at once.
+      - name: Format
+        if: ${{ !cancelled() }}
+        run: make fmt
+
+      - name: "1. Metaschema validation (2020-12)"
+        if: ${{ !cancelled() }}
+        run: make metaschema
+
+      - name: "2. Lint (house rules)"
+        if: ${{ !cancelled() }}
+        run: make lint
+
+      - name: "3. Example tests"
+        if: ${{ !cancelled() }}
+        run: make test
+
+      - name: "4. Minor-version compatibility"
+        if: ${{ !cancelled() }}
+        run: make compat
+
+      - name: "5a. $id matches path"
+        if: ${{ !cancelled() }}
+        run: make ids
+
+      - name: "5b. Published versions are immutable"
+        if: ${{ !cancelled() }}
+        run: make immutable BASE="${BASE:-0}"
+
+      - name: Script unit tests
+        if: ${{ !cancelled() }}
+        run: make unit
+
+      - name: Build site
+        if: ${{ !cancelled() }}
+        run: make site-check
