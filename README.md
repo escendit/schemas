@@ -84,8 +84,9 @@ distributed or offered as a service.
 
 `.github/workflows/pages.yml` runs on every push to `main`. It reruns all
 checks, builds `_site/` and deploys it to GitHub Pages. All actions are pinned
-by commit SHA, and Renovate (`renovate.json`, extending the org preset
-`escendit/renovate-config`) proposes updates.
+by commit SHA. Renovate keeps them current through the org-wide inherited config
+(`escendit/renovate-config`), so this repo needs no Renovate file. The
+`jsonschema` CLI pin in `scripts/install-jsonschema.sh` is bumped by hand.
 
 ### One-time maintainer setup
 
