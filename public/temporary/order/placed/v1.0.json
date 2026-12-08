@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.escendit.com/temporary/order/placed/v1.0.json",
+  "title": "Order placed",
+  "description": "TRIAL SCHEMA, may change or be removed without notice. Payload (CloudEvents `data`) emitted when a customer places an order. Used to trial Corvus code generation in escendit/platform. Monetary amounts are JSON numbers in major units of `currency` (for example 12.5 CHF)",
+  "examples": [
+    {
+      "orderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "customerId": "cus_123",
+      "placedAt": "2026-12-08T10:15:00Z",
+      "currency": "CHF",
+      "lineItems": [
+        {
+          "sku": "SKU-1",
+          "quantity": 2,
+          "unitPrice": 12.5
+        }
+      ],
+      "total": 25
+    }
+  ],
+  "type": "object",
+  "required": [
+    "orderId",
+    "customerId",
+    "placedAt",
+    "currency",
+    "lineItems",
+    "total"
+  ],
+  "properties": {
+    "orderId": {
+      "description": "Unique identifier of the order",
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "description": "Identifier of the customer who placed the order",
+      "type": "string",
+      "minLength": 1
+    },
+    "placedAt": {
+      "description": "When the order was placed (RFC 3339 date-time)",
+      "type": "string",
+      "format": "date-time"
+    },
+    "currency": {
+      "description": "ISO 4217 currency code that all amounts are expressed in",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "lineItems": {
+      "description": "Ordered products",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/lineItem"
+      }
+    },
+    "total": {
+      "description": "Order total in major units of `currency`",
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "lineItem": {
+      "description": "A single product line in the order",
+      "type": "object",
+      "required": [ "sku", "quantity", "unitPrice" ],
+      "properties": {
+        "sku": {
+          "description": "Stock keeping unit of the product",
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity": {
+          "description": "Number of units ordered",
+          "type": "integer",
+          "minimum": 1
+        },
+        "unitPrice": {
+          "description": "Price per unit in major units of `currency`",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
