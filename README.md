@@ -84,7 +84,7 @@ distributed or offered as a service.
 
 `.github/workflows/pages.yml` runs on every push to `main`. It reruns all
 checks, builds `_site/` and deploys it to GitHub Pages. All actions are pinned
-by commit SHA, and Dependabot proposes updates.
+by commit SHA, and Renovate proposes updates.
 
 ### One-time maintainer setup
 
