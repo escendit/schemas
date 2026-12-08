@@ -12,11 +12,16 @@ comparison is structural, starting at the root and applying at every level:
 * Recursion also covers subschemas whose additions can only constrain the
   instances they already describe: `items`, `additionalProperties`, `allOf`
   entries, `prefixItems` entries, and `$defs` entries.
+* A new property must not be covered by the predecessor's
+  `additionalProperties`, `patternProperties` or `unevaluatedProperties`:
+  instances could already carry it there, and the new subschema would
+  reinterpret them.
 * Every other keyword (type, enum, const, required, format, bounds, $ref, not,
   anyOf, oneOf, if/then/else, ...) must be deep-equal. Loosening counts as a
   change too.
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +44,20 @@ def _escape(token):
 
 def _join(pointer, *tokens):
     return pointer + "".join("/" + _escape(t) for t in tokens)
+
+
+def _shadowed(old, name):
+    """Return the keyword under which `old` already constrains property `name`."""
+    for key in ("additionalProperties", "unevaluatedProperties"):
+        if old.get(key, True) not in (True, {}):
+            return key
+    for pattern in old.get("patternProperties", {}):
+        try:
+            if re.search(pattern, name):
+                return "patternProperties"
+        except re.error:
+            return "patternProperties"
+    return None
 
 
 def diff(old, new, pointer=""):
@@ -74,6 +93,16 @@ def diff(old, new, pointer=""):
                 errors.extend(diff(x, y, _join(at, i)))
         elif a != b:
             errors.append(f"{at} changed ({HINT})")
+
+    old_props, new_props = old.get("properties", {}), new.get("properties", {})
+    if isinstance(old_props, dict) and isinstance(new_props, dict):
+        for name in sorted(set(new_props) - set(old_props)):
+            shadow = _shadowed(old, name)
+            if shadow:
+                errors.append(
+                    f"{_join(pointer, 'properties', name)} added but the previous version "
+                    f"already constrains it via {shadow} ({HINT})"
+                )
     return errors
 
 

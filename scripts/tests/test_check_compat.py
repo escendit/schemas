@@ -72,6 +72,26 @@ class DiffTest(unittest.TestCase):
 
         self.assertEqual(self.diff(mutate), [])
 
+    def test_adding_property_covered_by_additional_properties_is_incompatible(self):
+        old = {"type": "object", "additionalProperties": {"type": "string"}}
+        new = dict(old, properties={"note": {"type": "integer"}})
+        errors = check_compat.diff(old, new)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("/properties/note", errors[0])
+        self.assertIn("additionalProperties", errors[0])
+
+    def test_adding_property_matching_pattern_properties_is_incompatible(self):
+        old = {"type": "object", "patternProperties": {"^x-": {"type": "string"}}}
+        new = dict(old, properties={"x-note": {"type": "string"}, "other": {}})
+        errors = check_compat.diff(old, new)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("/properties/x-note", errors[0])
+
+    def test_adding_property_next_to_open_additional_properties_is_compatible(self):
+        old = {"type": "object", "additionalProperties": True}
+        new = dict(old, properties={"note": {"type": "string"}})
+        self.assertEqual(check_compat.diff(old, new), [])
+
     def test_adding_required_property_is_incompatible(self):
         def mutate(s):
             s["properties"]["note"] = {"type": "string"}
