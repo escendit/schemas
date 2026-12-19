@@ -132,5 +132,98 @@ class NamesFileTest(unittest.TestCase):
                 self.assertTrue(check_personal_data.matches(name, patterns))
 
 
+class ParseAllowlistTest(unittest.TestCase):
+    def parse(self, *lines):
+        return check_personal_data.parse_allowlist(lines)
+
+    def test_entry_with_reason_is_parsed(self):
+        entries, errors = self.parse(f"{REL}#/properties/displayName -- a product name")
+        self.assertEqual(entries, {f"{REL}#/properties/displayName"})
+        self.assertEqual(errors, [])
+
+    def test_comments_and_blank_lines_are_ignored(self):
+        entries, errors = self.parse("# comment", "", "   ")
+        self.assertEqual((entries, errors), (set(), []))
+
+    def test_entry_without_reason_is_rejected(self):
+        entries, errors = self.parse(f"{REL}#/properties/displayName")
+        self.assertEqual(entries, set())
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("line 1", errors[0])
+        self.assertIn("reason", errors[0])
+
+    def test_entry_with_blank_reason_is_rejected(self):
+        _, errors = self.parse(f"{REL}#/properties/displayName --   ")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("reason", errors[0])
+
+    def test_entry_without_pointer_is_rejected(self):
+        _, errors = self.parse(f"{REL} -- whole schema")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("line 1", errors[0])
+
+    def test_entry_outside_the_layout_is_rejected(self):
+        _, errors = self.parse("sales/order/placed.json#/properties/name -- reason")
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_duplicate_entry_is_rejected(self):
+        line = f"{REL}#/properties/name -- reason"
+        _, errors = self.parse(line, line)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("line 2", errors[0])
+        self.assertIn("duplicate", errors[0])
+
+
+class AllowlistCheckTest(TreeMixin, unittest.TestCase):
+    def errors(self, *entries):
+        return check_personal_data.check(
+            self.root, check_personal_data.parse_names(NAMES), allowed=set(entries)
+        )
+
+    def test_allowlisted_property_passes(self):
+        self.write(REL, with_properties({"name": {"type": "string"}}))
+        self.assertEqual(self.errors(f"{REL}#/properties/name"), [])
+
+    def test_allowlist_entry_covers_only_its_own_pointer(self):
+        self.write(REL, with_properties({"name": {}, "email": {}}))
+        errors = self.errors(f"{REL}#/properties/name")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("/properties/email", errors[0])
+
+    def test_allowlist_entry_covers_only_its_own_version(self):
+        v11 = "sales/order/placed/v1.1.json"
+        self.write(REL, with_properties({"name": {}}))
+        self.write(v11, schema(v11, properties={"name": {}}))
+        errors = self.errors(f"{REL}#/properties/name")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn(f"public/{v11}", errors[0])
+
+    def test_entry_for_a_missing_property_is_stale(self):
+        self.write(REL, with_properties({"customerId": {}}))
+        errors = self.errors(f"{REL}#/properties/name")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("stale", errors[0])
+        self.assertIn(f"{REL}#/properties/name", errors[0])
+
+    def test_entry_for_a_marked_property_is_stale(self):
+        prop = {"type": "string", "format": "uuid", "x-personal-data": "reference"}
+        self.write(REL, with_properties({"name": prop}))
+        errors = self.errors(f"{REL}#/properties/name")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("stale", errors[0])
+
+    def test_entry_for_a_missing_schema_is_stale(self):
+        errors = self.errors(f"{REL}#/properties/name")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("stale", errors[0])
+
+
+class AllowlistFileTest(unittest.TestCase):
+    def test_shipped_allowlist_parses_without_errors(self):
+        with open(check_personal_data.ALLOWLIST_FILE, encoding="utf-8") as fh:
+            _, errors = check_personal_data.parse_allowlist(fh)
+        self.assertEqual(errors, [])
+
+
 if __name__ == "__main__":
     unittest.main()

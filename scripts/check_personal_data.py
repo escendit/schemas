@@ -15,6 +15,15 @@ The names live in scripts/personal-data-names.txt, one term per line:
 Names and terms are compared case-insensitively, ignoring everything but
 letters and digits, so `first_name`, `firstName` and `FirstName` are the same.
 
+A property that matches but isn't about a person (a product's `displayName`)
+goes in scripts/personal-data-allowlist.txt, one entry per line:
+
+    <schema path under public/>#<JSON pointer> -- <reason>
+
+The reason is required. An entry covers one property in one exact version.
+An entry that no longer matches a finding (the property is gone, renamed or
+now marked) is stale and fails the check, so the list stays accurate.
+
 A name list can't catch everything: reviewers still check every new property.
 """
 
@@ -25,7 +34,10 @@ from pathlib import Path
 import schemalib
 
 NAMES_FILE = Path(__file__).resolve().parent / "personal-data-names.txt"
+ALLOWLIST_FILE = Path(__file__).resolve().parent / "personal-data-allowlist.txt"
 MARKER = "x-personal-data"
+ALLOWLIST_FORMAT = "<schema path>#<JSON pointer> -- <reason>"
+_ALLOWLIST_RE = re.compile(r"^(?P<rel>[^#\s]+)#(?P<pointer>/.*?)\s+--(?:\s+(?P<reason>.*?))?\s*$")
 
 # Keywords whose values are maps of name -> subschema.
 SCHEMA_MAPS = frozenset({"$defs", "definitions", "patternProperties", "dependentSchemas"})
@@ -81,6 +93,41 @@ def matches(name, patterns):
     return False
 
 
+def parse_allowlist(lines):
+    """Parse allowlist lines into ({"<rel>#<pointer>", ...}, [errors])."""
+    entries = set()
+    errors = []
+    for number, line in enumerate(lines, start=1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        where = f"scripts/{ALLOWLIST_FILE.name} line {number}"
+        m = _ALLOWLIST_RE.match(line)
+        if not m:
+            errors.append(f"{where}: expected {ALLOWLIST_FORMAT!r}")
+            continue
+        if not m["reason"]:
+            errors.append(f"{where}: every entry needs a reason after ' -- '")
+            continue
+        if schemalib.parse(m["rel"]) is None:
+            errors.append(
+                f"{where}: {m['rel']!r} is not a schema path "
+                "<domain>/<entity>/<event>/v<MAJOR>.<MINOR>.json"
+            )
+            continue
+        entry = f"{m['rel']}#{m['pointer']}"
+        if entry in entries:
+            errors.append(f"{where}: duplicate entry {entry!r}")
+            continue
+        entries.add(entry)
+    return entries, errors
+
+
+def load_allowlist(path):
+    with open(path, encoding="utf-8") as fh:
+        return parse_allowlist(fh)
+
+
 def _escape(token):
     return str(token).replace("~", "~0").replace("/", "~1")
 
@@ -112,9 +159,10 @@ def _walk(node, pointer, patterns, findings):
                 _walk(sub, _join(pointer, key, index), patterns, findings)
 
 
-def check(root, patterns):
+def check(root, patterns, allowed=frozenset()):
     root = Path(root)
     errors = []
+    used = set()
     for f in schemalib.schema_files(root):
         where = f"public/{f.rel}"
         try:
@@ -125,16 +173,27 @@ def check(root, patterns):
         findings = []
         _walk(doc, "", patterns, findings)
         for at in findings:
+            entry = f"{f.rel}#{at}"
+            if entry in allowed:
+                used.add(entry)
+                continue
             errors.append(
                 f"{where}#{at}: the name suggests personal data; mark it with "
-                f'"{MARKER}": "reference" or "encrypted", or rename it if it '
-                "isn't about a person"
+                f'"{MARKER}": "reference" or "encrypted". If it isn\'t about a '
+                f"person, rename it or add it to scripts/{ALLOWLIST_FILE.name} "
+                "with a reason"
             )
+    for entry in sorted(set(allowed) - used):
+        errors.append(
+            f"scripts/{ALLOWLIST_FILE.name}: stale entry {entry!r}: it no longer "
+            "matches an unmarked property; remove it"
+        )
     return errors
 
 
 def main():
-    errors = check(schemalib.PUBLIC_DIR, load_names(NAMES_FILE))
+    allowed, errors = load_allowlist(ALLOWLIST_FILE)
+    errors += check(schemalib.PUBLIC_DIR, load_names(NAMES_FILE), allowed)
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     if errors:

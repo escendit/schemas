@@ -1,0 +1,13 @@
+# Properties that match scripts/personal-data-names.txt but aren't about a
+# person (see scripts/check_personal_data.py). One entry per line:
+#
+#   <schema path under public/>#<JSON pointer> -- <reason>
+#
+# For example:
+#
+#   sales/product/created/v1.0.json#/properties/displayName -- the product's name, not a person's
+#
+# The reason is required. An entry covers one property in one exact version, so
+# a new version needs its own entry. Entries that no longer match are stale and
+# fail the check. Add an entry only when the property really isn't about a
+# person: personal data gets an "x-personal-data" marker instead.

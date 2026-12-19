@@ -60,6 +60,11 @@ person is marked with `x-personal-data` and holds one of:
   but has no marker. The names are in `scripts/personal-data-names.txt`
   (`term` is an exact match, `*term` also matches names ending in it). A name
   list can't catch everything, so reviewers still check every new property.
+- A property that matches a name but isn't about a person (a product's
+  `displayName`) goes in `scripts/personal-data-allowlist.txt` as
+  `<schema path>#<JSON pointer> -- <reason>`. The reason is required, an entry
+  covers one property in one exact version, and an entry that no longer matches
+  fails the check.
 - Examples and tests use obviously fake data, never real personal data.
 
 The shared encrypted-value schema is published with the first encrypted field.
