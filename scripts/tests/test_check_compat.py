@@ -195,5 +195,31 @@ class CheckTreeTest(TreeMixin, unittest.TestCase):
         self.assertEqual(check_compat.check(self.root), [])
 
 
+class PersonalDataMarkerDiffTest(unittest.TestCase):
+    """Adding, removing or changing `x-personal-data` changes what a value means,
+    so it needs a new major version."""
+
+    def marked(self, value):
+        prop = {"type": "string", "format": "uuid"}
+        if value is not None:
+            prop["x-personal-data"] = value
+        return {"type": "object", "properties": {"email": prop}}
+
+    def test_adding_the_marker_in_a_minor_is_rejected(self):
+        errors = check_compat.diff(self.marked(None), self.marked("reference"))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("/properties/email/x-personal-data added", errors[0])
+
+    def test_removing_the_marker_in_a_minor_is_rejected(self):
+        errors = check_compat.diff(self.marked("reference"), self.marked(None))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("/properties/email/x-personal-data removed", errors[0])
+
+    def test_changing_the_marker_in_a_minor_is_rejected(self):
+        errors = check_compat.diff(self.marked("reference"), self.marked("encrypted"))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("/properties/email/x-personal-data changed", errors[0])
+
+
 if __name__ == "__main__":
     unittest.main()

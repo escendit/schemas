@@ -45,6 +45,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: make lint
 
+      - name: "2b. Personal-data property names are marked"
+        if: ${{ !cancelled() }}
+        run: make personal-data
+
       - name: "3. Example tests"
         if: ${{ !cancelled() }}
         run: make test
