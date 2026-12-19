@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "personal_data_marker",
+  "description": "`x-personal-data` must be \"reference\" (with `type: string` and `format: uuid`) or \"encrypted\" (with a `$ref` to the shared encrypted-value schema under https://schemas.escendit.com/): event data never holds personal data in plain text",
+  "if": {
+    "type": "object",
+    "required": [ "x-personal-data" ]
+  },
+  "then": {
+    "anyOf": [
+      {
+        "required": [ "type", "format" ],
+        "properties": {
+          "x-personal-data": {
+            "const": "reference"
+          },
+          "type": {
+            "const": "string"
+          },
+          "format": {
+            "const": "uuid"
+          }
+        }
+      },
+      {
+        "required": [ "$ref" ],
+        "properties": {
+          "x-personal-data": {
+            "const": "encrypted"
+          },
+          "$ref": {
+            "type": "string",
+            "pattern": "^https://schemas\\.escendit\\.com/"
+          }
+        }
+      }
+    ]
+  }
+}

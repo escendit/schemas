@@ -8,9 +8,9 @@ PYTHON ?= python3
 # Baseline for the immutability check (a ref or commit SHA).
 BASE ?= origin/main
 
-.PHONY: check tools fmt fmt-fix metaschema lint test compat ids immutable unit site site-check clean
+.PHONY: check tools fmt fmt-fix metaschema lint personal-data test compat ids immutable unit site site-check clean
 
-check: fmt metaschema lint test compat ids immutable unit site-check
+check: fmt metaschema lint personal-data test compat ids immutable unit site-check
 
 tools:
 	scripts/install-jsonschema.sh .tools/jsonschema
@@ -26,6 +26,9 @@ metaschema:
 
 lint:
 	$(JSONSCHEMA) lint --verbose public/
+
+personal-data:
+	$(PYTHON) scripts/check_personal_data.py
 
 test:
 	$(JSONSCHEMA) test --verbose --resolve public/ tests/

@@ -41,6 +41,31 @@ These files are generated at deploy time and must **not** be committed:
   `unevaluatedProperties: false` are not allowed, so consumers tolerate newer
   minors.
 
+## Personal data
+
+Event payloads never hold personal data in plain text. A property about a
+person is marked with `x-personal-data` and holds one of:
+
+| `x-personal-data` | The property holds | Shape |
+|---|---|---|
+| `"reference"` | An opaque subject reference into the personal-data store | `"type": "string", "format": "uuid"` (a UUIDv7, never derived from the data) |
+| `"encrypted"` | A ciphertext under the subject's data key | `$ref` to the shared encrypted-value schema under `https://schemas.escendit.com/` |
+
+- Any other value is invalid, and a property without the marker must not hold
+  personal data.
+- Adding, removing or changing the marker on an existing property needs a new
+  major version; `make compat` enforces this.
+- `make lint` checks the value and shape (`lint/personal_data_marker.json`).
+- `make personal-data` fails on a property whose name suggests personal data
+  but has no marker. The names are in `scripts/personal-data-names.txt`
+  (`term` is an exact match, `*term` also matches names ending in it). A name
+  list can't catch everything, so reviewers still check every new property.
+- Examples and tests use obviously fake data, never real personal data.
+
+The shared encrypted-value schema is published with the first encrypted field.
+The rule is defined in escendit/platform: `ARCHITECTURE.md` → Personal data in
+schemas, and ADR 0008.
+
 ## Adding a schema or version
 
 1. Add `public/<domain>/<entity>/<event>/v<M>.<m>.json` with `$schema`
@@ -61,6 +86,7 @@ commands run locally through `make`:
 | Format | `make fmt` | `jsonschema fmt --check` (fix with `make fmt-fix`) |
 | 1. Metaschema | `make metaschema` | Validates every schema against 2020-12 |
 | 2. Lint | `make lint` | Built-in rules plus the house rules in `lint/`, configured in `jsonschema.json` |
+| 2b. Personal data | `make personal-data` | Properties whose name suggests personal data carry `x-personal-data` (see [Personal data](#personal-data)) |
 | 3. Tests | `make test` | Runs the example tests in `tests/` |
 | 4. Compatibility | `make compat` | Each minor may only add optional properties to its predecessor |
 | 5a. Paths | `make ids` | Layout, `$id` == URL, contiguous versions, no committed aliases |

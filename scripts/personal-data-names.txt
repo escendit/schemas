@@ -1,0 +1,60 @@
+# Property names that suggest personal data (see scripts/check_personal_data.py).
+#
+# `term` matches a property named exactly that; `*term` also matches any name
+# ending in it (`*email` matches `customerEmail`). Case and separators are
+# ignored. Prefer exact terms for short, ambiguous words like `name`.
+#
+# A property that matches must carry "x-personal-data". Add terms when a
+# review finds a name the list missed.
+
+# Contact
+*email
+*emailaddress
+*phone
+*phonenumber
+*mobile
+*mobilenumber
+*fax
+
+# Names
+name
+*firstname
+*lastname
+*fullname
+*givenname
+*familyname
+*middlename
+*surname
+*maidenname
+*nickname
+*displayname
+*username
+
+# Postal address
+*address
+*street
+*streetaddress
+*postalcode
+*postcode
+*zipcode
+
+# Dates of birth
+*birthdate
+*dateofbirth
+dob
+
+# Network identifiers
+*ipaddress
+ip
+*ipv4
+*ipv6
+
+# Government and financial identifiers
+*ssn
+*socialsecuritynumber
+*nationalid
+*passportnumber
+*driverslicense
+*driverlicense
+*taxid
+*iban
